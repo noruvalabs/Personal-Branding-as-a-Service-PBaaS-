@@ -1,0 +1,5 @@
+# Proof outputs and local secrets — never commit these
+output/
+__pycache__/
+client_secret.json
+youtube_token.json
