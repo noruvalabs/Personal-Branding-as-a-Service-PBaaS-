@@ -1,0 +1,4 @@
+# Only step 6 (YouTube upload) needs third-party packages.
+# Steps 1-5 use the Python standard library + the ffmpeg binary.
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2
