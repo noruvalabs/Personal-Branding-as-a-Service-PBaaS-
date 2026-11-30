@@ -13,12 +13,18 @@ And measure the 3 numbers the business depends on:
 2. **Real quality** — would a customer pay for this avatar?
 3. **Real time** from script to finished video
 
+> **Scope note (2026-11-30):** this proof is the founder's test rig — it uses
+> the old v2 API and an avatar made in the HeyGen dashboard, only to measure
+> quality, cost and time. The **product** flow is different by design: the
+> customer records and creates their avatar **inside our website** via the
+> HeyGen v3 API — see `docs/AVATAR_ONBOARDING.md`. Nothing here is customer-facing.
+
 ## What you need (Sazzad — one time)
 
 ### 1. HeyGen account + API key (~10 minutes)
 
 1. Sign up at https://www.heygen.com and open the dashboard.
-2. Go to **Settings → API** and copy your API key.
+2. Go to **Developers (icon in the left sidebar) → API keys** and copy your API key. It is shown only once — save it right away.
 3. Top up the API wallet with **$5** (API use is pay-as-you-go and billed
    separately from any HeyGen plan — $5 is more than enough for this proof:
    one ~1-minute video costs roughly $0.60–$7.20 depending on avatar engine).

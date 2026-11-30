@@ -59,7 +59,7 @@ def require_env(key, hint):
 def heygen_key():
     return require_env(
         "HEYGEN_API_KEY",
-        "Get it from the HeyGen dashboard: Settings -> API. "
+        "Get it from the HeyGen dashboard: Developers icon in the left sidebar -> API keys. "
         "API use is pay-as-you-go; a $5 wallet top-up is enough for this proof.",
     )
 
