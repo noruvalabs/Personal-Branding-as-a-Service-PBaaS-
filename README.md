@@ -7,8 +7,12 @@ consultants and other professionals who have knowledge but no time for content.
 
 ## How it works
 
-1. **Record once** — the customer uploads a 2-minute video of themselves talking.
-2. **AI avatar** — HeyGen creates a realistic avatar and a clone of their voice (with explicit consent).
+1. **Record once, on our website** — the customer records a 2-minute video
+   right in PBaaS with their browser camera. They never visit any other site
+   and never need a HeyGen account.
+2. **AI avatar** — our engine (HeyGen, in the background) creates a realistic
+   avatar and a clone of their voice from that one recording
+   (with explicit consent).
 3. **Tell us about your business** — niche, expertise, audience, goals and offers.
 4. **Weekly content plan** — AI prepares ideas, scripts and a publishing schedule.
 5. **Review and approve** — nothing is published without the customer's approval.
@@ -52,7 +56,8 @@ the value of personal branding.
 
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the lean MVP plan, the Week 0
 proof test, known platform limits (HeyGen cost, YouTube upload quota, LinkedIn
-API rules) and the success criteria.
+API rules) and the success criteria. The in-website avatar + voice-clone flow
+is designed in [docs/AVATAR_ONBOARDING.md](docs/AVATAR_ONBOARDING.md).
 
 ## Branching workflow
 
