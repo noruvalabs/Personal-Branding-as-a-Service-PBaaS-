@@ -9,9 +9,17 @@ that proves the full workflow with real customers.
 Onboarding → Avatar creation → Content planning → Script generation →
 Video generation → Editing (captions) → Approval → Publishing → Simple dashboard
 
+**Avatar creation happens inside our website** (product rule, 2026-11-30):
+the customer records their 2-minute video on our site, and our server creates
+the avatar + voice clone through the HeyGen **v3** API. The customer never
+visits HeyGen. Full design: [docs/AVATAR_ONBOARDING.md](AVATAR_ONBOARDING.md).
+
 ## Week 0 — Proof test (before any big build)
 
-One manual end-to-end run, using API calls / small scripts only:
+One manual end-to-end run, using API calls / small scripts only.
+Note: the `proof/` scripts use the old v2 API and a dashboard-made avatar —
+that is only the founder's test rig. The product flow is the in-website v3
+design in AVATAR_ONBOARDING.md; the quality/cost questions are the same.
 
 1. Record one 2-minute video.
 2. HeyGen API: create avatar + voice clone.
@@ -36,7 +44,10 @@ In:
 
 1. Signup + onboarding (Supabase Auth) — profile + business profile
    (niche, audience, expertise, goals, offers).
-2. Avatar setup using HeyGen, with explicit consent recorded.
+2. Avatar setup **inside our website** (HeyGen v3 API, see
+   AVATAR_ONBOARDING.md): in-browser 2-minute recording, direct upload,
+   digital twin + automatic voice clone, consent via HeyGen's hosted page
+   with return to our site, training status page.
 3. Weekly content plan + AI scripts, with an approve / edit screen.
 4. Video generation as a background job (queue + HeyGen webhook for status).
 5. Captions with FFmpeg, simple thumbnail.
@@ -69,12 +80,24 @@ Out (Phase 2):
 4. **Trust & disclosure:** avatar creation needs explicit consent, nothing
    publishes without customer approval, and AI-generated videos must carry
    the synthetic-content disclosure each platform requires.
+5. **Consent lives on a HeyGen page (for now):** for non-enterprise accounts,
+   the ~1-minute consent recording must happen on HeyGen's hosted consent
+   page (our site links out and the user returns via `reroute_url`).
+   Recording consent inside our own site is Enterprise-only. See
+   AVATAR_ONBOARDING.md, "The one exception".
+6. **Per-customer avatar cost:** creating one twin via the API costs about
+   $2.13 one time (charged to our wallet, voice clone included) — count it
+   in the first-month cost of every new customer.
+7. **API version:** the product is built on HeyGen **v3**. The v2 generate
+   endpoint is Legacy (sunset 2026-10-31); the `proof/` scripts still use
+   it, the product must not.
 
 ## Data sketch (Supabase / Postgres)
 
 - `profiles` — user, name, timezone
 - `business_profiles` — niche, audience, expertise, goals, offers
-- `avatars` — HeyGen avatar id, voice id, consent timestamp, status
+- `avatars` — HeyGen avatar group id, avatar (look) id, cloned voice id,
+  training asset id, training status, consent status + timestamp, engine
 - `content_plans` — week, topics, status
 - `scripts` — plan id, title, body, status (draft / approved / rejected)
 - `video_jobs` — script id, HeyGen video id, status, cost, duration, file URL
