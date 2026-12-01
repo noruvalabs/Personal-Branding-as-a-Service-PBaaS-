@@ -1,10 +1,16 @@
 import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
 
-// Create the digital twin from the uploaded footage.
-// The voice clone is automatic: the reply carries default_voice_id.
+// Create an avatar from the uploaded file:
+//  kind "twin"  -> digital twin from video footage; the voice clone is
+//                  automatic (the reply carries default_voice_id) and a
+//                  consent step follows.
+//  kind "photo" -> photo avatar from one still image; no consent step in
+//                  the engine (permission is confirmed on our own page
+//                  before upload), and the voice comes from the separate
+//                  instant voice clone (see /api/avatar/voice-clone).
 export async function POST(req: Request) {
   if (!heygenConfigured()) return notConfiguredResponse();
-  const { assetId, name } = await req.json().catch(() => ({}));
+  const { assetId, name, kind } = await req.json().catch(() => ({}));
   if (!assetId || !name) {
     return Response.json(
       { error: "missing_fields", message: "assetId and name are required." },
@@ -14,7 +20,7 @@ export async function POST(req: Request) {
   const { ok, status, data } = await heygen("/avatars", {
     method: "POST",
     body: JSON.stringify({
-      type: "digital_twin",
+      type: kind === "photo" ? "photo" : "digital_twin",
       name,
       file: { type: "asset_id", asset_id: assetId },
     }),
