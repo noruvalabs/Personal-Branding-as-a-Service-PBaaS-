@@ -8,6 +8,17 @@ import {
   type Validation,
 } from "@/lib/validate-media";
 import { EngineNotConfigured, uploadToEngine } from "@/lib/client-upload";
+import {
+  IconAlert,
+  IconCheck,
+  IconCheckCircle,
+  IconImage,
+  IconMic,
+  IconMinusCircle,
+  IconUpload,
+  IconVideo,
+  IconXCircle,
+} from "../components/icons";
 
 type Step = "intro" | "capture" | "review" | "consent" | "voice" | "status";
 type Method = "record" | "video" | "photo";
@@ -32,16 +43,56 @@ function fmt(sec: number) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+function DropBox(props: {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  accept: string;
+  fileName?: string;
+  boxKey: string;
+  drag: string | null;
+  setDrag: (k: string | null) => void;
+  onFile: (f: File | null) => void;
+}) {
+  const active = props.drag === props.boxKey;
+  return (
+    <label
+      className={`upload-box${active ? " dragging" : ""}`}
+      onDragOver={(e) => { e.preventDefault(); props.setDrag(props.boxKey); }}
+      onDragLeave={() => props.setDrag(null)}
+      onDrop={(e) => {
+        e.preventDefault();
+        props.setDrag(null);
+        props.onFile(e.dataTransfer.files?.[0] ?? null);
+      }}
+    >
+      <input type="file" accept={props.accept} onChange={(e) => props.onFile(e.target.files?.[0] ?? null)} />
+      <span className="up-icon">{props.icon}</span>
+      <span className="up-title">{props.fileName ?? props.title}</span>
+      <span className="up-hint">{props.fileName ? "Tap or drop to replace it" : props.hint}</span>
+    </label>
+  );
+}
+
+const CHECK_ICONS = {
+  pass: IconCheckCircle,
+  fail: IconXCircle,
+  warn: IconAlert,
+  skip: IconMinusCircle,
+} as const;
+
 function CheckList({ v }: { v: Validation }) {
-  const icon = { pass: "✅", fail: "❌", warn: "⚠️", skip: "➖" } as const;
   return (
     <ul className="checks">
-      {v.checks.map((c, i) => (
-        <li key={i} className={`check-${c.status}`}>
-          <span aria-hidden>{icon[c.status]}</span>{" "}
-          <strong>{c.label}:</strong> {c.message}
-        </li>
-      ))}
+      {v.checks.map((c, i) => {
+        const Icon = CHECK_ICONS[c.status];
+        return (
+          <li key={i} className={`check-${c.status}`}>
+            <span className="check-ic"><Icon size={13} /></span>
+            <span><strong>{c.label}:</strong> {c.message}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -72,6 +123,7 @@ export default function AvatarFlow() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioVal, setAudioVal] = useState<Validation | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
+  const [drag, setDrag] = useState<string | null>(null);
   const [permission, setPermission] = useState(false);
 
   const [ids, setIds] = useState<AvatarIds | null>(null);
@@ -382,7 +434,10 @@ export default function AvatarFlow() {
 
       <ul className="progress-steps">
         {stepLabels.map((label, i) => (
-          <li key={label} className={i === stepIndex ? "active" : i < stepIndex ? "done" : ""}>{label}</li>
+          <li key={label} className={i === stepIndex ? "active" : i < stepIndex ? "done" : ""}>
+            {i < stepIndex && <IconCheck size={13} />}
+            {label}
+          </li>
         ))}
       </ul>
 
@@ -406,17 +461,23 @@ export default function AvatarFlow() {
         <div className="panel">
           <h2>Choose how to make your avatar</h2>
           <div className="method-cards">
-            <button type="button" className={`method-card${method === "record" ? " selected" : ""}`} onClick={() => setMethod("record")}>
-              <strong>🎥 Record with your camera</strong>
-              <span>Talk for about 2 minutes, here on this page. Your avatar and your voice are both made from this one video. Best quality.</span>
+            <button type="button" className={`method-card${method === "record" ? " selected" : ""}`} onClick={() => setMethod("record")} aria-pressed={method === "record"}>
+              <span className="method-check"><IconCheckCircle size={18} /></span>
+              <span className="method-icon"><IconVideo size={21} /></span>
+              <strong>Record with your camera</strong>
+              <span className="desc">Talk for about 2 minutes, here on this page. Your avatar and your voice are both made from this one video. Best quality.</span>
             </button>
-            <button type="button" className={`method-card${method === "video" ? " selected" : ""}`} onClick={() => setMethod("video")}>
-              <strong>📁 Upload a video</strong>
-              <span>Already have a video of yourself talking? Upload it instead of recording. Same result — avatar and voice from your video.</span>
+            <button type="button" className={`method-card${method === "video" ? " selected" : ""}`} onClick={() => setMethod("video")} aria-pressed={method === "video"}>
+              <span className="method-check"><IconCheckCircle size={18} /></span>
+              <span className="method-icon"><IconUpload size={21} /></span>
+              <strong>Upload a video</strong>
+              <span className="desc">Already have a video of yourself talking? Upload it instead of recording. Same result — avatar and voice from your video.</span>
             </button>
-            <button type="button" className={`method-card${method === "photo" ? " selected" : ""}`} onClick={() => setMethod("photo")}>
-              <strong>🖼️ Upload a photo + voice recording</strong>
-              <span>No video? Upload one clear photo of your face and a short voice recording (MP3 or WAV, about 1 minute). The avatar is made from the photo and speaks with your cloned voice.</span>
+            <button type="button" className={`method-card${method === "photo" ? " selected" : ""}`} onClick={() => setMethod("photo")} aria-pressed={method === "photo"}>
+              <span className="method-check"><IconCheckCircle size={18} /></span>
+              <span className="method-icon"><IconImage size={21} /></span>
+              <strong>Upload a photo + voice recording</strong>
+              <span className="desc">No video? Upload one clear photo of your face and a short voice recording (MP3 or WAV, about 1 minute). The avatar is made from the photo and speaks with your cloned voice.</span>
             </button>
           </div>
 
@@ -465,10 +526,10 @@ export default function AvatarFlow() {
           <video ref={liveRef} className="preview" autoPlay muted playsInline />
           <div className="row">
             {!recording ? (
-              <button className="btn" onClick={startRecording}>● Start recording</button>
+              <button className="btn" onClick={startRecording}><span className="rec-dot" /> Start recording</button>
             ) : (
               <>
-                <button className="btn danger" onClick={stopRecording}>■ Stop</button>
+                <button className="btn danger" onClick={stopRecording}><span className="stop-square" /> Stop</button>
                 <span className="timer">{fmt(seconds)} / 2:30</span>
               </>
             )}
@@ -485,15 +546,20 @@ export default function AvatarFlow() {
         <div className="panel">
           <h2>Upload your video</h2>
           <p className="small">A video of you talking to the camera. We check it here first — nothing is uploaded until every check passes.</p>
-          <label className="upload-box">
-            <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" onChange={(e) => void pickVideo(e.target.files?.[0] ?? null)} />
-            <span>{videoFile ? `Selected: ${videoFile.name}` : "Tap to choose a video file"}</span>
-          </label>
+          <DropBox
+            boxKey="video" drag={drag} setDrag={setDrag}
+            icon={<IconVideo size={26} />}
+            title="Drop your video here, or tap to choose"
+            hint="MP4, WebM or MOV · up to 200 MB"
+            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+            fileName={videoFile?.name}
+            onFile={(f) => void pickVideo(f)}
+          />
           {checking === "video" && <p className="small">Checking your video…</p>}
           {videoUrl && <video className="preview" src={videoUrl} controls playsInline />}
           {videoVal && <CheckList v={videoVal} />}
           {videoVal && !videoVal.ok && (
-            <div className="notice">This video does not meet the requirements yet. Please fix the ❌ items above and upload again.</div>
+            <div className="notice">This video does not meet the requirements yet. Please fix the failed items above and upload again.</div>
           )}
           <div className="row">
             <button className="btn" disabled={!videoVal?.ok} onClick={() => setStep("review")}>Use this video</button>
@@ -507,28 +573,38 @@ export default function AvatarFlow() {
           <h2>Upload your photo and voice</h2>
           <p className="small">We check both files here first — nothing is uploaded until every check passes.</p>
 
-          <h3>1. Your photo</h3>
-          <label className="upload-box">
-            <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={(e) => void pickPhoto(e.target.files?.[0] ?? null)} />
-            <span>{photoFile ? `Selected: ${photoFile.name}` : "Tap to choose a photo"}</span>
-          </label>
+          <h3><IconImage size={18} /> 1. Your photo</h3>
+          <DropBox
+            boxKey="photo" drag={drag} setDrag={setDrag}
+            icon={<IconImage size={26} />}
+            title="Drop your photo here, or tap to choose"
+            hint="JPEG, PNG or WebP · up to 20 MB"
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            fileName={photoFile?.name}
+            onFile={(f) => void pickPhoto(f)}
+          />
           {checking === "photo" && <p className="small">Checking your photo…</p>}
           {photoUrl && <img className="preview-photo" src={photoUrl} alt="Your uploaded photo" />}
           {photoVal && <CheckList v={photoVal} />}
           {photoVal && !photoVal.ok && (
-            <div className="notice">This photo does not meet the requirements yet. Please fix the ❌ items above and upload again.</div>
+            <div className="notice">This photo does not meet the requirements yet. Please fix the failed items above and upload again.</div>
           )}
 
-          <h3>2. Your voice recording</h3>
-          <label className="upload-box">
-            <input type="file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" onChange={(e) => void pickAudio(e.target.files?.[0] ?? null)} />
-            <span>{audioFile ? `Selected: ${audioFile.name}` : "Tap to choose an MP3 or WAV recording"}</span>
-          </label>
+          <h3><IconMic size={18} /> 2. Your voice recording</h3>
+          <DropBox
+            boxKey="audio" drag={drag} setDrag={setDrag}
+            icon={<IconMic size={26} />}
+            title="Drop your recording here, or tap to choose"
+            hint="MP3 or WAV · about 1 minute of clear speech · up to 100 MB"
+            accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav"
+            fileName={audioFile?.name}
+            onFile={(f) => void pickAudio(f)}
+          />
           {checking === "audio" && <p className="small">Checking your recording…</p>}
           {audioUrl && <audio src={audioUrl} controls style={{ width: "100%" }} />}
           {audioVal && <CheckList v={audioVal} />}
           {audioVal && !audioVal.ok && (
-            <div className="notice">This recording does not meet the requirements yet. Please fix the ❌ items above and upload again.</div>
+            <div className="notice">This recording does not meet the requirements yet. Please fix the failed items above and upload again.</div>
           )}
 
           <label className="perm-check">
@@ -559,7 +635,7 @@ export default function AvatarFlow() {
             <>
               <video className="preview" src={videoUrl} controls playsInline />
               <p className="small">
-                {videoFile?.name} · {videoVal?.durationSec ? `Length: ${fmt(Math.round(videoVal.durationSec))} · ` : ""}Size: {((videoFile?.size ?? 0) / 1024 / 1024).toFixed(1)} MB · All checks passed ✅
+                {videoFile?.name} · {videoVal?.durationSec ? `Length: ${fmt(Math.round(videoVal.durationSec))} · ` : ""}Size: {((videoFile?.size ?? 0) / 1024 / 1024).toFixed(1)} MB · All checks passed
               </p>
             </>
           )}
@@ -567,7 +643,7 @@ export default function AvatarFlow() {
             <>
               {photoUrl && <img className="preview-photo" src={photoUrl} alt="Your uploaded photo" />}
               {audioUrl && <audio src={audioUrl} controls style={{ width: "100%" }} />}
-              <p className="small">Photo and voice recording both passed the checks ✅</p>
+              <p className="small">Photo and voice recording both passed the checks</p>
             </>
           )}
           <div className="row">
@@ -576,7 +652,7 @@ export default function AvatarFlow() {
               disabled={busy || (method === "record" && seconds < 15)}
               onClick={createAvatar}
             >
-              {busy ? "Working…" : ids?.kind === "photo" && method === "photo" ? "Continue to voice clone" : "Create my avatar"}
+              {busy ? <><span className="spinner" /> Working…</> : ids?.kind === "photo" && method === "photo" ? "Continue to voice clone" : "Create my avatar"}
             </button>
             {method === "record" && (
               <button className="btn secondary" disabled={busy} onClick={() => { setBlob(null); setBlobUrl(null); setStep("capture"); }}>
@@ -619,7 +695,7 @@ export default function AvatarFlow() {
           </p>
           <div className="row">
             <button className="btn" disabled={busy} onClick={startConsent}>
-              {busy ? "Opening…" : "Record my consent"}
+              {busy ? <><span className="spinner" /> Opening…</> : "Record my consent"}
             </button>
             <button className="btn secondary" onClick={() => setStep("status")}>I finished — check status</button>
           </div>
@@ -664,7 +740,7 @@ export default function AvatarFlow() {
             <p>No avatar was started in this browser yet. <a href="/avatar">Start from the beginning</a>.</p>
           ) : ready ? (
             <div className="ok-box">
-              ✅ <strong>Your avatar is ready.</strong>{" "}
+              <IconCheckCircle size={17} /> <strong>Your avatar is ready.</strong>{" "}
               {ids.kind === "photo"
                 ? "Your cloned voice is ready too. Next step: your first weekly content plan."
                 : <>Your cloned voice is ready at the same time.
