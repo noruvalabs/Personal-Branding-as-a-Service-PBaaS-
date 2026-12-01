@@ -71,3 +71,34 @@ is designed in [docs/AVATAR_ONBOARDING.md](docs/AVATAR_ONBOARDING.md).
 
 Foundation only — no application code yet. First build step is the Week 0
 proof test described in the build plan.
+
+## Website (Next.js app, in this repo root)
+
+First build of the product website (branch `feat/website-avatar-flow`):
+
+- `/` — landing page: what PBaaS is, how it works, pricing.
+- `/avatar` — the in-website avatar flow from
+  [docs/AVATAR_ONBOARDING.md](docs/AVATAR_ONBOARDING.md): recording tips +
+  sample script, in-browser camera recorder (about 2 minutes), review,
+  direct upload (browser to storage, never through our server), consent
+  step, and a training status page that polls every 10 seconds.
+- `app/api/avatar/*` — server routes that call the HeyGen **v3** API
+  (direct-upload session, complete, create twin, consent, status).
+  The HeyGen key is read only from the server env var `HEYGEN_API_KEY`
+  and is never sent to the browser.
+
+Run it:
+
+```bash
+npm install
+cp .env.example .env.local   # then put the real HEYGEN_API_KEY in .env.local
+npm run dev                  # http://localhost:3000
+```
+
+Honest status: without `HEYGEN_API_KEY` the site runs fully, but the
+"Create my avatar" step stops with a clear "avatar engine not connected
+yet" message and offers to download the recording — nothing is faked.
+The live HeyGen path is not tested yet: it needs the API key on the
+server plus credit in the HeyGen API wallet. Login/accounts and the
+database (Supabase) are the next build step; avatar IDs are kept in the
+browser's local storage for now.
