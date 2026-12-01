@@ -12,7 +12,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <header className="site-header">
-          <a className="logo" href="/">PBaaS</a>
+          <a className="logo" href="/">
+            <span className="logo-mark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="m22 8-6 4 6 4V8Z" />
+                <rect x="2" y="6" width="14" height="12" rx="2" />
+              </svg>
+            </span>
+            PBaaS
+          </a>
           <nav>
             <a href="/#how">How it works</a>
             <a href="/#pricing">Pricing</a>

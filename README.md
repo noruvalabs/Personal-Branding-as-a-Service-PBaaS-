@@ -78,12 +78,22 @@ First build of the product website (branch `feat/website-avatar-flow`):
 
 - `/` — landing page: what PBaaS is, how it works, pricing.
 - `/avatar` — the in-website avatar flow from
-  [docs/AVATAR_ONBOARDING.md](docs/AVATAR_ONBOARDING.md): recording tips +
-  sample script, in-browser camera recorder (about 2 minutes), review,
-  direct upload (browser to storage, never through our server), consent
-  step, and a training status page that polls every 10 seconds.
+  [docs/AVATAR_ONBOARDING.md](docs/AVATAR_ONBOARDING.md). Three ways in:
+  **record** with the in-browser camera (about 2 minutes), **upload a
+  video** you already have, or **upload a photo + a voice recording**
+  (photo avatar + instant voice clone; permission confirmed by a
+  checkbox on our page, since the engine has no consent step for photo
+  avatars). Uploaded files are checked in the browser first
+  (`lib/validate-media.ts`: format, size, length, resolution, lighting,
+  sound, face where the browser supports it) and a file that fails is
+  refused with the exact fix and a re-upload request — nothing uploads
+  until the checks pass. Then: review, direct upload (browser to
+  storage, never through our server), consent step (video paths only),
+  voice clone step (photo path), and a training status page that polls
+  every 10 seconds.
 - `app/api/avatar/*` — server routes that call the HeyGen **v3** API
-  (direct-upload session, complete, create twin, consent, status).
+  (direct-upload session, complete, create twin or photo avatar,
+  consent, status, instant voice clone + voice status).
   The HeyGen key is read only from the server env var `HEYGEN_API_KEY`
   and is never sent to the browser.
 
