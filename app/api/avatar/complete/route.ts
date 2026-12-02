@@ -1,4 +1,4 @@
-import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
+import { heygen, heygenConfigured, heygenErrorResponse, notConfiguredResponse } from "@/lib/heygen";
 
 // Step 3 of the direct upload: tell HeyGen the browser finished uploading.
 export async function POST(req: Request) {
@@ -9,10 +9,7 @@ export async function POST(req: Request) {
   }
   const { ok, status, data } = await heygen(`/assets/${assetId}/complete`, { method: "POST" });
   if (!ok) {
-    return Response.json(
-      { error: "heygen_error", message: "The avatar engine could not complete the upload.", detail: data },
-      { status }
-    );
+    return heygenErrorResponse("The avatar engine could not complete the upload.", status, data);
   }
   return Response.json({ completed: true, assetId });
 }

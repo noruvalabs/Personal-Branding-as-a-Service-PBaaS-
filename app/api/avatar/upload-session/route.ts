@@ -1,4 +1,4 @@
-import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
+import { heygen, heygenConfigured, heygenErrorResponse, notConfiguredResponse } from "@/lib/heygen";
 
 // Step 1 of the direct upload: ask HeyGen for a presigned upload.
 // The browser then PUTs the video bytes straight to storage (step 2,
@@ -21,10 +21,7 @@ export async function POST(req: Request) {
     }),
   });
   if (!ok) {
-    return Response.json(
-      { error: "heygen_error", message: "The avatar engine refused the upload request.", detail: data },
-      { status }
-    );
+    return heygenErrorResponse("The avatar engine refused the upload request.", status, data);
   }
   const d = (data as { data?: Record<string, unknown> })?.data ?? (data as Record<string, unknown>);
   return Response.json({

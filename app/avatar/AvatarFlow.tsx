@@ -7,7 +7,7 @@ import {
   validateVideoFile,
   type Validation,
 } from "@/lib/validate-media";
-import { EngineNotConfigured, uploadToEngine } from "@/lib/client-upload";
+import { EngineNotConfigured, engineErrorMessage, uploadToEngine } from "@/lib/client-upload";
 import {
   IconAlert,
   IconCheck,
@@ -257,7 +257,7 @@ export default function AvatarFlow() {
           setBlocked(j.message || "The avatar engine is not connected yet.");
           return;
         }
-        throw new Error(j.message || "Avatar creation could not be started.");
+        throw new Error(engineErrorMessage(j, "Avatar creation could not be started."));
       }
       const newIds: AvatarIds = {
         kind,
@@ -314,7 +314,7 @@ export default function AvatarFlow() {
           setVoiceState("idle");
           return;
         }
-        throw new Error(j.message || "Voice cloning could not be started.");
+        throw new Error(engineErrorMessage(j, "Voice cloning could not be started."));
       }
       const voiceId = j.voiceId as string;
       // Poll until ACTIVE or FAILED (usually seconds for an instant clone).
@@ -374,7 +374,7 @@ export default function AvatarFlow() {
           setBlocked(j.message || "The avatar engine is not connected yet.");
           return;
         }
-        throw new Error(j.message || "Consent could not be started.");
+        throw new Error(engineErrorMessage(j, "Consent could not be started."));
       }
       setConsentUrl(j.consentUrl);
       window.open(j.consentUrl, "_blank", "noopener");

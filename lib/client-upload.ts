@@ -4,6 +4,14 @@
 // 3) our server completes the upload.
 // The file never passes through our web server.
 
+// Combine our step message with HeyGen's own reason, so the page shows
+// both: what we were trying to do, and why HeyGen refused it.
+export function engineErrorMessage(j: any, fallback: string): string {
+  const reason = typeof j?.reason === "string" && j.reason.trim() ? j.reason.trim() : "";
+  const message = typeof j?.message === "string" && j.message.trim() ? j.message.trim() : fallback;
+  return reason ? `${message} ${reason}` : message;
+}
+
 export class EngineNotConfigured extends Error {
   constructor(message: string) {
     super(message);
@@ -27,7 +35,7 @@ export async function uploadToEngine(
     if (j1.error === "heygen_not_configured") {
       throw new EngineNotConfigured(j1.message || "The avatar engine is not connected yet.");
     }
-    throw new Error(j1.message || "Upload could not be started.");
+    throw new Error(engineErrorMessage(j1, "Upload could not be started."));
   }
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -50,6 +58,9 @@ export async function uploadToEngine(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ assetId: j1.assetId }),
   });
-  if (!s3.ok) throw new Error("The upload could not be completed.");
+  if (!s3.ok) {
+    const j3 = await s3.json().catch(() => ({}));
+    throw new Error(engineErrorMessage(j3, "The upload could not be completed."));
+  }
   return j1.assetId as string;
 }
