@@ -152,8 +152,8 @@ export async function validateVideoFile(file: File): Promise<Validation> {
 
     if (!width || !height) {
       checks.push({ label: "Picture quality", status: "fail", message: "The video picture could not be read. Please upload a different copy." });
-    } else if (width < 640 || height < 360) {
-      checks.push({ label: "Picture quality", status: "fail", message: `The picture is ${width}x${height}, which is too small. Please upload at least 640x360 (HD is best).` });
+    } else if (width < 480 || height < 270) {
+      checks.push({ label: "Picture quality", status: "fail", message: `The picture is ${width}x${height}, which is too small for an avatar. Please upload at least 480x270 (HD is best).` });
     } else if (width < 1280 || height < 720) {
       checks.push({ label: "Picture quality", status: "warn", message: `${width}x${height} — usable, but HD (1280x720 or more) gives a sharper avatar.` });
     } else {

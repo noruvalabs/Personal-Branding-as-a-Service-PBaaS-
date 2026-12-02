@@ -492,7 +492,7 @@ export default function AvatarFlow() {
           {method === "video" && (
             <ul>
               <li>The video must show <strong>only you</strong>, facing the camera, talking — with your voice clearly audible.</li>
-              <li><strong>15 seconds to 10 minutes</strong> long (about 2 minutes is ideal), MP4, WebM or MOV, at least 640x360.</li>
+              <li><strong>15 seconds to 10 minutes</strong> long (about 2 minutes is ideal), MP4, WebM or MOV. HD (1280x720 or more) gives the sharpest avatar, but smaller videos are accepted.</li>
               <li>We check the file on this page before upload and tell you exactly what to fix if something is wrong.</li>
             </ul>
           )}
