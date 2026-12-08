@@ -1,0 +1,7 @@
+.venv/
+.tmp/
+output/
+assets/*.onnx
+assets/*.onnx.json
+assets/face.jpg
+__pycache__/
