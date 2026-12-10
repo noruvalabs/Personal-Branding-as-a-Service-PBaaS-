@@ -56,6 +56,7 @@ class Script:
     stat_lines: list[str] = field(default_factory=lambda: ["Always working for you"])
     chart_title: str = "What changes"
     bars: list[tuple[str, float]] | None = None   # chart bars; None = defaults
+    stock_queries: list[str] = field(default_factory=list)  # per B-roll block
     provider: str = "template"
 
     def full_text(self) -> str:
@@ -199,7 +200,12 @@ def _script_prompt(topic: str) -> str:
         "stat_lines (2-3 short strings), chart_title (short string), "
         "chart_bars (exactly 3 objects with label (short string, max 3 words) "
         "and value (a number between 0.5 and 1.0) — the bars must describe "
-        "THIS topic's results, not generic ones). "
+        "THIS topic's results, not generic ones), "
+        "stock_queries (exactly 2 short stock-video search phrases, 2-4 words "
+        "each, describing CONCRETE scenes from THIS topic's world that a "
+        "camera could film — for a dentist topic: 'dentist treating patient' "
+        "and 'dental clinic reception'; never abstract words like 'AI' or "
+        "'success', and the two phrases must show different scenes). "
         "Do NOT include a call to action; it is added separately."
     )
 
@@ -223,6 +229,8 @@ def _script_from_json(raw: dict, topic: str, provider_name: str) -> Script:
             continue
     if len(parsed) == 3:
         bars = parsed
+    queries = [str(q).strip()[:60] for q in (raw.get("stock_queries") or [])
+               if str(q).strip()][:2]
     return Script(
         topic=topic,
         title_lines=raw["title_lines"],
@@ -234,6 +242,7 @@ def _script_from_json(raw: dict, topic: str, provider_name: str) -> Script:
         stat_lines=raw.get("stat_lines", []),
         chart_title=raw.get("chart_title", "What changes"),
         bars=bars,
+        stock_queries=queries,
         provider=provider_name,
     )
 
