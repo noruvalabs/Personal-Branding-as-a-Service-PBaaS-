@@ -2,18 +2,24 @@
 """
 stock.py — StockProvider for the PBaaS hybrid pipeline (B-roll blocks).
 
-  * pexels: searches Pexels Videos with PEXELS_API_KEY from the
-    environment (a free key from pexels.com/api — Sazzad has not
-    created one yet). If the key exists, it downloads one matching
-    clip per B-roll block. If there is NO key, it returns None and the
-    pipeline falls back to slides/graphics for that block, logging the
-    fallback in the report. No key is ever invented or hardcoded.
+  * pixabay (default): searches Pixabay Videos with PIXABAY_API_KEY
+    from the environment (free key from pixabay.com/api/docs).
+  * pexels: searches Pexels Videos with PEXELS_API_KEY (free key from
+    pexels.com/api — new-key issuance was paused when Sazzad tried on
+    2026-12-10, so pixabay is the working default; pexels stays wired
+    for if/when it reopens).
+
+Either way: with a key, one matching clip is downloaded per B-roll
+block; with NO key, search returns None and the pipeline falls back
+to slides/graphics for that block, logging the fallback in the
+report. No key is ever invented or hardcoded.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -79,7 +85,92 @@ class PexelsProvider(StockProvider):
         return out if out.exists() and out.stat().st_size > 10_000 else None
 
 
-def get_provider(name: str = "pexels") -> StockProvider:
+class PixabayProvider(StockProvider):
+    name = "pixabay"
+    API = "https://pixabay.com/api/videos/"
+
+    def __init__(self):
+        self.api_key = os.environ.get("PIXABAY_API_KEY", "").strip()
+
+    def available(self) -> bool:
+        return bool(self.api_key)
+
+    def warnings(self) -> list[str]:
+        if not self.available():
+            return ["Stock provider 'pixabay' inactive: PIXABAY_API_KEY "
+                    "is not set, so B-roll blocks use slides/graphics "
+                    "instead. A free key from pixabay.com/api/docs "
+                    "activates real stock clips."]
+        return []
+
+    def search_clip(self, query: str, workdir: Path) -> Path | None:
+        if not self.available():
+            return None
+        params = urllib.parse.urlencode({
+            "key": self.api_key, "q": query[:100],
+            "per_page": 10, "safesearch": "true",
+        })
+        req = urllib.request.Request(
+            f"{self.API}?{params}",
+            headers={"User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) "
+                                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                                    "Chrome/124.0 Safari/537.36")})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            try:
+                detail = e.read().decode("utf-8", "replace")[:200]
+            except Exception:
+                detail = ""
+            raise RuntimeError(
+                f"Pixabay API HTTP {e.code}: {detail or e.reason}") from e
+        hits = data.get("hits") or []
+        if not hits:
+            return None
+        # Prefer a portrait file of moderate size; fall back to any
+        # reasonable mp4 (the visuals step crops/shapes it to canvas).
+        best = None
+        fallback = None
+        for hit in hits:
+            for size in ("large", "medium", "small", "tiny"):
+                f = (hit.get("videos") or {}).get(size) or {}
+                url = f.get("url")
+                if not url:
+                    continue
+                w, h = f.get("width") or 0, f.get("height") or 0
+                if h >= w and 480 <= w <= 1080:
+                    best = url
+                    break
+                if fallback is None and 480 <= w <= 1920:
+                    fallback = url
+            if best:
+                break
+        url = best or fallback
+        if not url:
+            return None
+        workdir.mkdir(parents=True, exist_ok=True)
+        out = workdir / f"stock_{abs(hash(query)) % 99999}.mp4"
+        req = urllib.request.Request(url, headers={
+            "User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) "
+                           "AppleWebKit/537.36 (KHTML, like Gecko) "
+                           "Chrome/124.0 Safari/537.36")})
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            out.write_bytes(resp.read())
+        return out if out.exists() and out.stat().st_size > 10_000 else None
+
+
+def get_provider(name: str = "auto") -> StockProvider:
+    """'auto' = pixabay if its key exists, else pexels if its key
+    exists, else pixabay (inactive, slides fallback + warning)."""
+    if name == "pixabay":
+        return PixabayProvider()
     if name == "pexels":
         return PexelsProvider()
+    if name == "auto":
+        p = PixabayProvider()
+        if p.available():
+            return p
+        px = PexelsProvider()
+        return px if px.available() else p
     raise ValueError(f"unknown stock provider: {name}")

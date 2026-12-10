@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -247,9 +248,27 @@ def _chat_json(url: str, api_key: str, model: str, prompt: str) -> dict:
     req = urllib.request.Request(
         url, data=body,
         headers={"Authorization": f"Bearer {api_key}",
-                 "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        data = json.loads(resp.read())
+                 "Content-Type": "application/json",
+                 # Groq's firewall rejects Python's default urllib
+                 # user-agent with 403 (proven 2026-12-10: same key,
+                 # curl worked, urllib got 403). A normal browser-style
+                 # user-agent passes.
+                 "User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) "
+                                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                                "Chrome/124.0 Safari/537.36")})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        # Surface the provider's own error message (e.g. Groq's
+        # "model not found") so report.json explains the failure
+        # instead of a bare HTTP status. Error bodies carry no secrets.
+        try:
+            detail = e.read().decode("utf-8", "replace")[:300]
+        except Exception:
+            detail = ""
+        raise RuntimeError(
+            f"HTTP {e.code} from script API: {detail or e.reason}") from e
     return json.loads(data["choices"][0]["message"]["content"])
 
 
@@ -282,8 +301,11 @@ class GroqScriptProvider(ScriptProvider):
 
     def __init__(self, model: str | None = None):
         self.api_key = os.environ.get("GROQ_API_KEY", "").strip()
+        # Default verified against a live account's model list on
+        # 2026-12-10: llama-3.3-70b-versatile is retired there (404);
+        # openai/gpt-oss-120b is the strongest chat model available.
         self.model = model or os.environ.get(
-            "GROQ_MODEL", "llama-3.3-70b-versatile")
+            "GROQ_MODEL", "openai/gpt-oss-120b")
 
     def available(self) -> bool:
         return bool(self.api_key)
