@@ -247,7 +247,14 @@ def _chat_json(url: str, api_key: str, model: str, prompt: str) -> dict:
     req = urllib.request.Request(
         url, data=body,
         headers={"Authorization": f"Bearer {api_key}",
-                 "Content-Type": "application/json"})
+                 "Content-Type": "application/json",
+                 # Groq's firewall rejects Python's default urllib
+                 # user-agent with 403 (proven 2026-12-10: same key,
+                 # curl worked, urllib got 403). A normal browser-style
+                 # user-agent passes.
+                 "User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) "
+                                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                                "Chrome/124.0 Safari/537.36")})
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = json.loads(resp.read())
     return json.loads(data["choices"][0]["message"]["content"])
