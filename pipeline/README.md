@@ -55,7 +55,7 @@ Useful options:
 | Script | `script_gen.py` | `template` — structured topic templates, no key; `groq` — real AI script per topic (auto-used when `GROQ_API_KEY` is set; free key at console.groq.com, no card) | `openai` — GPT script (auto-used when `OPENAI_API_KEY` is set; takes priority over groq in auto mode) |
 | Split | `splitter.py` | own code — word-share = time-share, sentence-snapped | — (no vendor) |
 | Voice | `voice.py` | `piper` — local TTS, **placeholder voice, not a clone**; `file` — your own full narration wav (e.g. a Chatterbox clone from Colab), cut by the audio plan | HeyGen twin voice / ElevenLabs |
-| Avatar | `avatar.py` | `wav2lip` — CPU lip-sync from one photo, **testing only** | `heygen` — HeyGen API twin (stub in place; needs funded wallet) |
+| Avatar | `avatar.py` | `wav2lip` — CPU lip-sync from one photo, **testing only** | `heygen` — HeyGen digital twin speaks the block text in its cloned voice (`HEYGEN_API_KEY` + `HEYGEN_AVATAR_ID`; engine pinned to `avatar_iii` — the v3 default `avatar_iv` costs ~8x more; paid job ids are sidecar-saved so retries never double-pay) |
 | Stock B-roll | `stock.py` | `pexels` — active only when `PEXELS_API_KEY` is set (free key); otherwise blocks fall back to slides/graphics and the fallback is logged | Pexels is already free; paid stock optional |
 | Slides/graphics | `visuals.py` | own code — PIL slides + animated bar chart | Remotion templates (nicer motion design) |
 | Assembly | `assemble.py` | own code — FFmpeg concat, captions, loudnorm | — (no vendor) |
@@ -121,7 +121,7 @@ pipeline/
   script_gen.py  ScriptProvider: template | openai
   splitter.py    5-block splitter + narration audio plan
   voice.py       VoiceProvider: piper | file | chatterbox (guarded)
-  avatar.py      AvatarProvider: wav2lip | heygen (stub)
+  avatar.py      AvatarProvider: wav2lip | heygen (production twin)
   stock.py       StockProvider: pexels (key-gated, falls back cleanly)
   visuals.py     slides + animated chart + stock-clip shaping (PIL/FFmpeg)
   assemble.py    FFmpeg block rendering + final assembly

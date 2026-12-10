@@ -13,7 +13,8 @@ Every step sits behind a swappable provider (see README.md):
               openai (paid-later, auto if key set)
     voice   : piper (free PLACEHOLDER) | file (your cloned narration) |
               chatterbox (real clone, needs a GPU environment)
-    avatar  : wav2lip (free, testing only) | heygen (paid-later stub)
+    avatar  : wav2lip (free, testing only) | heygen (production twin,
+              spends credits — engine pinned to avatar_iii)
     stock   : pexels (free key) — silently falls back to slides/graphics
 
 Outputs:  pipeline/output/<run-id>/final.mp4  +  report.json
@@ -133,7 +134,8 @@ def main() -> int:
         out = work / f"block{b.index}.mp4"
         if b.block_type == splitter.AVATAR:
             raw = avatar_provider.render(face, wavs[b.index],
-                                         work / f"avatar{b.index}_raw.mp4")
+                                         work / f"avatar{b.index}_raw.mp4",
+                                         text=b.text)
             assemble.render_avatar_block(raw, durations[b.index], ass, out)
             print(f"[4/6] avatar   : block {b.index} rendered "
                   f"({durations[b.index]:.1f}s)")
