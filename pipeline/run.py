@@ -144,9 +144,14 @@ def main() -> int:
         else:
             clip = None
             if stock_provider is not None and stock_provider.available():
+                # One query per B-roll block, written by the script AI
+                # for THIS topic's world; topic words only as fallback.
+                broll_no = 0 if b.index == 2 else 1
+                query = (script.stock_queries[broll_no]
+                         if len(script.stock_queries) > broll_no
+                         else stock_query(args.topic))
                 try:
-                    clip = stock_provider.search_clip(
-                        stock_query(args.topic), work / "stock")
+                    clip = stock_provider.search_clip(query, work / "stock")
                 except Exception as e:
                     fallbacks.append(f"stock search failed for block "
                                      f"{b.index} ({e}); used slides/graphics")

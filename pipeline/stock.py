@@ -28,6 +28,11 @@ from pathlib import Path
 class StockProvider:
     name = "base"
 
+    def __init__(self):
+        # URLs already used in this run — the same clip must never
+        # appear in two blocks of one video.
+        self.used_urls: set[str] = set()
+
     def search_clip(self, query: str, workdir: Path) -> Path | None:
         raise NotImplementedError
 
@@ -40,6 +45,7 @@ class PexelsProvider(StockProvider):
     API = "https://api.pexels.com/videos/search"
 
     def __init__(self):
+        super().__init__()
         self.api_key = os.environ.get("PEXELS_API_KEY", "").strip()
 
     def available(self) -> bool:
@@ -72,6 +78,8 @@ class PexelsProvider(StockProvider):
             for f in v.get("video_files", []):
                 if f.get("file_type") != "video/mp4":
                     continue
+                if f.get("link") in self.used_urls:
+                    continue
                 w, h = f.get("width") or 0, f.get("height") or 0
                 if h >= w and 480 <= w <= 1080:
                     best = f
@@ -80,7 +88,9 @@ class PexelsProvider(StockProvider):
                 break
         if not best:
             return None
-        out = workdir / f"stock_{abs(hash(query)) % 99999}.mp4"
+        self.used_urls.add(best["link"])
+        workdir.mkdir(parents=True, exist_ok=True)
+        out = workdir / f"stock_{abs(hash(best['link'])) % 99999}.mp4"
         urllib.request.urlretrieve(best["link"], out)
         return out if out.exists() and out.stat().st_size > 10_000 else None
 
@@ -90,6 +100,7 @@ class PixabayProvider(StockProvider):
     API = "https://pixabay.com/api/videos/"
 
     def __init__(self):
+        super().__init__()
         self.api_key = os.environ.get("PIXABAY_API_KEY", "").strip()
 
     def available(self) -> bool:
@@ -136,7 +147,7 @@ class PixabayProvider(StockProvider):
             for size in ("large", "medium", "small", "tiny"):
                 f = (hit.get("videos") or {}).get(size) or {}
                 url = f.get("url")
-                if not url:
+                if not url or url in self.used_urls:
                     continue
                 w, h = f.get("width") or 0, f.get("height") or 0
                 if h >= w and 480 <= w <= 1080:
@@ -149,8 +160,9 @@ class PixabayProvider(StockProvider):
         url = best or fallback
         if not url:
             return None
+        self.used_urls.add(url)
         workdir.mkdir(parents=True, exist_ok=True)
-        out = workdir / f"stock_{abs(hash(query)) % 99999}.mp4"
+        out = workdir / f"stock_{abs(hash(url)) % 99999}.mp4"
         req = urllib.request.Request(url, headers={
             "User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) "
                            "AppleWebKit/537.36 (KHTML, like Gecko) "
