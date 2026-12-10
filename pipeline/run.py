@@ -15,7 +15,7 @@ Every step sits behind a swappable provider (see README.md):
               chatterbox (real clone, needs a GPU environment)
     avatar  : wav2lip (free, testing only) | heygen (production twin,
               spends credits — engine pinned to avatar_iii)
-    stock   : pexels (free key) — silently falls back to slides/graphics
+    stock   : pixabay | pexels (free keys) — falls back to slides
 
 Outputs:  pipeline/output/<run-id>/final.mp4  +  report.json
 """
@@ -67,7 +67,8 @@ def main() -> int:
                     help="full narration wav (required for --voice file)")
     ap.add_argument("--avatar", default="wav2lip",
                     choices=["wav2lip", "heygen"])
-    ap.add_argument("--stock", default="pexels", choices=["pexels", "off"])
+    ap.add_argument("--stock", default="auto",
+                    choices=["auto", "pixabay", "pexels", "off"])
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--out-root", default=str(PIPELINE_DIR / "output"))
     args = ap.parse_args()
@@ -123,7 +124,8 @@ def main() -> int:
     warnings += avatar_provider.warnings()
     face = avatar_mod.default_face_image() if args.avatar == "wav2lip" else None
 
-    stock_provider = stock_mod.get_provider("pexels") if args.stock == "pexels" else None
+    stock_provider = (stock_mod.get_provider(args.stock)
+                      if args.stock != "off" else None)
     if stock_provider is not None:
         warnings += stock_provider.warnings()
 
