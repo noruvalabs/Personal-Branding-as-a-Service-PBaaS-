@@ -71,3 +71,44 @@ is designed in [docs/AVATAR_ONBOARDING.md](docs/AVATAR_ONBOARDING.md).
 
 Foundation only — no application code yet. First build step is the Week 0
 proof test described in the build plan.
+
+## Website (Next.js app, in this repo root)
+
+First build of the product website (branch `feat/website-avatar-flow`):
+
+- `/` — landing page: what PBaaS is, how it works, pricing.
+- `/avatar` — the in-website avatar flow from
+  [docs/AVATAR_ONBOARDING.md](docs/AVATAR_ONBOARDING.md). Three ways in:
+  **record** with the in-browser camera (about 2 minutes), **upload a
+  video** you already have, or **upload a photo + a voice recording**
+  (photo avatar + instant voice clone; permission confirmed by a
+  checkbox on our page, since the engine has no consent step for photo
+  avatars). Uploaded files are checked in the browser first
+  (`lib/validate-media.ts`: format, size, length, resolution, lighting,
+  sound, face where the browser supports it) and a file that fails is
+  refused with the exact fix and a re-upload request — nothing uploads
+  until the checks pass. Then: review, direct upload (browser to
+  storage, never through our server), consent step (video paths only),
+  voice clone step (photo path), and a training status page that polls
+  every 10 seconds.
+- `app/api/avatar/*` — server routes that call the HeyGen **v3** API
+  (direct-upload session, complete, create twin or photo avatar,
+  consent, status, instant voice clone + voice status).
+  The HeyGen key is read only from the server env var `HEYGEN_API_KEY`
+  and is never sent to the browser.
+
+Run it:
+
+```bash
+npm install
+cp .env.example .env.local   # then put the real HEYGEN_API_KEY in .env.local
+npm run dev                  # http://localhost:3000
+```
+
+Honest status: without `HEYGEN_API_KEY` the site runs fully, but the
+"Create my avatar" step stops with a clear "avatar engine not connected
+yet" message and offers to download the recording — nothing is faked.
+The live HeyGen path is not tested yet: it needs the API key on the
+server plus credit in the HeyGen API wallet. Login/accounts and the
+database (Supabase) are the next build step; avatar IDs are kept in the
+browser's local storage for now.
