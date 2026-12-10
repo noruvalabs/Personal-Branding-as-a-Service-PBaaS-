@@ -1,4 +1,4 @@
-import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
+import { heygen, heygenConfigured, heygenErrorResponse, notConfiguredResponse } from "@/lib/heygen";
 
 // Poll training status for the look, and consent status for the group.
 export async function GET(req: Request) {
@@ -11,10 +11,7 @@ export async function GET(req: Request) {
   }
   const look = await heygen(`/avatars/looks/${lookId}`);
   if (!look.ok) {
-    return Response.json(
-      { error: "heygen_error", message: "Could not read the training status.", detail: look.data },
-      { status: look.status }
-    );
+    return heygenErrorResponse("Could not read the training status.", look.status, look.data);
   }
   const ld = (look.data as { data?: Record<string, any> })?.data ?? (look.data as Record<string, any>);
   let consentStatus: string | null = null;
