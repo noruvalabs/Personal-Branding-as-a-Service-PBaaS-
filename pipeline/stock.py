@@ -139,6 +139,19 @@ class PixabayProvider(StockProvider):
         hits = data.get("hits") or []
         if not hits:
             return None
+        # Relevance gate: Pixabay sometimes returns unrelated clips
+        # (live test: a black abstract clip for a dentist video).
+        # Keep only hits whose tags share a real word with the query;
+        # if none match, return None so the block uses slides instead
+        # of wrong footage.
+        words = {w for w in query.lower().replace("-", " ").split()
+                 if len(w) > 2}
+        if words:
+            hits = [h for h in hits
+                    if words & set((h.get("tags") or "").lower()
+                                   .replace(",", " ").split())]
+            if not hits:
+                return None
         # Prefer a portrait file of moderate size; fall back to any
         # reasonable mp4 (the visuals step crops/shapes it to canvas).
         best = None
