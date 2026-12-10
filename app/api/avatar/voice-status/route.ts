@@ -1,4 +1,4 @@
-import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
+import { heygen, heygenConfigured, heygenErrorResponse, notConfiguredResponse } from "@/lib/heygen";
 
 // Poll an instant voice clone until it is ACTIVE or FAILED.
 export async function GET(req: Request) {
@@ -9,10 +9,7 @@ export async function GET(req: Request) {
   }
   const { ok, status, data } = await heygen(`/models/audio/voices/${voiceId}`);
   if (!ok) {
-    return Response.json(
-      { error: "heygen_error", message: "Could not read the voice status.", detail: data },
-      { status }
-    );
+    return heygenErrorResponse("Could not read the voice status.", status, data);
   }
   const d = (data as { data?: Record<string, any> })?.data ?? (data as Record<string, any>);
   return Response.json({

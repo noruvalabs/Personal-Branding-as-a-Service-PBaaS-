@@ -1,4 +1,4 @@
-import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
+import { heygen, heygenConfigured, heygenErrorResponse, notConfiguredResponse } from "@/lib/heygen";
 
 // Instant voice clone from an uploaded audio asset
 // (POST /v3/models/audio/voices with mode "instant").
@@ -22,10 +22,7 @@ export async function POST(req: Request) {
     }),
   });
   if (!ok) {
-    return Response.json(
-      { error: "heygen_error", message: "The voice engine could not start cloning your voice.", detail: data },
-      { status }
-    );
+    return heygenErrorResponse("The voice engine could not start cloning your voice.", status, data);
   }
   const d = (data as { data?: Record<string, any> })?.data ?? (data as Record<string, any>);
   return Response.json({

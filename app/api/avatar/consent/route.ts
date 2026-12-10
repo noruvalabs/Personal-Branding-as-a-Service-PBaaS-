@@ -1,4 +1,4 @@
-import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
+import { heygen, heygenConfigured, heygenErrorResponse, notConfiguredResponse } from "@/lib/heygen";
 
 // Start the hosted consent flow for an avatar group.
 // Returns HeyGen's consent page URL; the customer records there and is
@@ -16,10 +16,7 @@ export async function POST(req: Request) {
     body: JSON.stringify({ reroute_url: `${origin}/avatar?step=status` }),
   });
   if (!ok) {
-    return Response.json(
-      { error: "heygen_error", message: "The avatar engine could not start the consent step.", detail: data },
-      { status }
-    );
+    return heygenErrorResponse("The avatar engine could not start the consent step.", status, data);
   }
   const d = (data as { data?: Record<string, any> })?.data ?? (data as Record<string, any>);
   return Response.json({ consentUrl: d?.url ?? d?.consent_url });

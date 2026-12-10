@@ -1,4 +1,4 @@
-import { heygen, heygenConfigured, notConfiguredResponse } from "@/lib/heygen";
+import { heygen, heygenConfigured, heygenErrorResponse, notConfiguredResponse } from "@/lib/heygen";
 
 // Create an avatar from the uploaded file:
 //  kind "twin"  -> digital twin from video footage; the voice clone is
@@ -26,10 +26,7 @@ export async function POST(req: Request) {
     }),
   });
   if (!ok) {
-    return Response.json(
-      { error: "heygen_error", message: "The avatar engine could not start creating your avatar.", detail: data },
-      { status }
-    );
+    return heygenErrorResponse("The avatar engine could not start creating your avatar.", status, data);
   }
   const d = (data as { data?: Record<string, any> })?.data ?? (data as Record<string, any>);
   const item = d?.avatar_item ?? d;
