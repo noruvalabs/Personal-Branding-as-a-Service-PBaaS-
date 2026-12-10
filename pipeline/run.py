@@ -9,7 +9,8 @@ structure (20% avatar / 30% B-roll / 10% avatar / 30% B-roll / 10%
 avatar), with ONE voice narrating the whole video.
 
 Every step sits behind a swappable provider (see README.md):
-    script  : template (free) | openai (paid-later, auto if key set)
+    script  : template (free) | groq (free key, auto if set) |
+              openai (paid-later, auto if key set)
     voice   : piper (free PLACEHOLDER) | file (your cloned narration) |
               chatterbox (real clone, needs a GPU environment)
     avatar  : wav2lip (free, testing only) | heygen (paid-later stub)
@@ -58,7 +59,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="PBaaS hybrid video pipeline")
     ap.add_argument("--topic", required=True, help="video topic")
     ap.add_argument("--script", default="auto",
-                    choices=["auto", "template", "openai"])
+                    choices=["auto", "template", "openai", "groq"])
     ap.add_argument("--voice", default="piper",
                     choices=["piper", "file", "chatterbox"])
     ap.add_argument("--voice-file", default=None,

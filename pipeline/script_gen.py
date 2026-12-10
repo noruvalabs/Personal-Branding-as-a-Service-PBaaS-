@@ -17,6 +17,10 @@ Providers:
   * openai: uses the OpenAI API when OPENAI_API_KEY is set (this is the
     paid-later swap-in). If the key is missing or the call fails, run.py
     falls back to template and logs the fallback in the report.
+  * groq: uses the Groq API when GROQ_API_KEY is set — a FREE key, no
+    card (console.groq.com). Same JSON script contract as openai, so
+    every downstream step (split, voice, avatar, slides, chart) follows
+    the AI-written script exactly as it does for a template script.
 """
 
 from __future__ import annotations
@@ -50,6 +54,7 @@ class Script:
     stat_big: str = "24/7"
     stat_lines: list[str] = field(default_factory=lambda: ["Always working for you"])
     chart_title: str = "What changes"
+    bars: list[tuple[str, float]] | None = None   # chart bars; None = defaults
     provider: str = "template"
 
     def full_text(self) -> str:
@@ -64,6 +69,8 @@ class Script:
         return " ".join(p.strip() for p in parts if p.strip())
 
     def chart_bars(self) -> list[tuple[str, float]]:
+        if self.bars:
+            return list(self.bars)
         return [("Replies faster", 0.92), ("Follows up better", 0.78),
                 ("Wins customers", 0.98)]
 
@@ -178,10 +185,79 @@ class TemplateScriptProvider(ScriptProvider):
         )
 
 
+def _script_prompt(topic: str) -> str:
+    """The one prompt every AI script provider shares."""
+    return (
+        "Write a short spoken-video script for a founder's personal-brand video "
+        f"on this topic: {topic!r}. The presenter is Sazzad, founder of Noruva Labs, "
+        "who helps small businesses use AI tools. Total length 150-180 words. "
+        "Return ONLY a JSON object with keys: title_lines (2 short strings), "
+        "hook (2-3 sentences, includes his intro), points (exactly 3 objects with "
+        "kicker, title_lines, body_lines, sentence), key_point (1-2 sentences), "
+        "benefits (1-2 sentences), stat_big (short string like '24/7'), "
+        "stat_lines (2-3 short strings), chart_title (short string), "
+        "chart_bars (exactly 3 objects with label (short string, max 3 words) "
+        "and value (a number between 0.5 and 1.0) — the bars must describe "
+        "THIS topic's results, not generic ones). "
+        "Do NOT include a call to action; it is added separately."
+    )
+
+
+def _script_from_json(raw: dict, topic: str, provider_name: str) -> Script:
+    """Build a Script from an AI provider's JSON. Raises on bad shape."""
+    points = [Point(kicker=p["kicker"], title_lines=p["title_lines"],
+                    body_lines=p["body_lines"], sentence=p["sentence"])
+              for p in raw["points"][:3]]
+    if len(points) != 3:
+        raise RuntimeError(
+            f"{provider_name} script did not return exactly 3 points")
+    bars = None
+    raw_bars = raw.get("chart_bars") or []
+    parsed = []
+    for b in raw_bars[:3]:
+        try:
+            parsed.append((str(b["label"])[:24],
+                           min(1.0, max(0.05, float(b["value"])))))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if len(parsed) == 3:
+        bars = parsed
+    return Script(
+        topic=topic,
+        title_lines=raw["title_lines"],
+        hook=raw["hook"],
+        points=points,
+        key_point=raw["key_point"],
+        benefits=raw["benefits"],
+        stat_big=raw.get("stat_big", "24/7"),
+        stat_lines=raw.get("stat_lines", []),
+        chart_title=raw.get("chart_title", "What changes"),
+        bars=bars,
+        provider=provider_name,
+    )
+
+
+def _chat_json(url: str, api_key: str, model: str, prompt: str) -> dict:
+    """One OpenAI-compatible chat call that must answer with a JSON object."""
+    body = json.dumps({
+        "model": model,
+        "response_format": {"type": "json_object"},
+        "messages": [{"role": "user", "content": prompt}],
+    }).encode()
+    req = urllib.request.Request(
+        url, data=body,
+        headers={"Authorization": f"Bearer {api_key}",
+                 "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read())
+    return json.loads(data["choices"][0]["message"]["content"])
+
+
 class OpenAIScriptProvider(ScriptProvider):
     """Paid-later provider. Requires OPENAI_API_KEY in the environment."""
 
     name = "openai"
+    url = "https://api.openai.com/v1/chat/completions"
 
     def __init__(self, model: str | None = None):
         self.api_key = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -193,57 +269,51 @@ class OpenAIScriptProvider(ScriptProvider):
     def generate(self, topic: str) -> Script:
         if not self.available():
             raise RuntimeError("OPENAI_API_KEY is not set")
-        prompt = (
-            "Write a short spoken-video script for a founder's personal-brand video "
-            f"on this topic: {topic!r}. The presenter is Sazzad, founder of Noruva Labs, "
-            "who helps small businesses use AI tools. Total length 150-180 words. "
-            "Return ONLY a JSON object with keys: title_lines (2 short strings), "
-            "hook (2-3 sentences, includes his intro), points (exactly 3 objects with "
-            "kicker, title_lines, body_lines, sentence), key_point (1-2 sentences), "
-            "benefits (1-2 sentences), stat_big (short string like '24/7'), "
-            "stat_lines (2-3 short strings), chart_title (short string). "
-            "Do NOT include a call to action; it is added separately."
-        )
-        body = json.dumps({
-            "model": self.model,
-            "response_format": {"type": "json_object"},
-            "messages": [{"role": "user", "content": prompt}],
-        }).encode()
-        req = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
-            data=body,
-            headers={"Authorization": f"Bearer {self.api_key}",
-                     "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            data = json.loads(resp.read())
-        raw = json.loads(data["choices"][0]["message"]["content"])
-        points = [Point(kicker=p["kicker"], title_lines=p["title_lines"],
-                        body_lines=p["body_lines"], sentence=p["sentence"])
-                  for p in raw["points"][:3]]
-        if len(points) != 3:
-            raise RuntimeError("OpenAI script did not return exactly 3 points")
-        return Script(
-            topic=topic,
-            title_lines=raw["title_lines"],
-            hook=raw["hook"],
-            points=points,
-            key_point=raw["key_point"],
-            benefits=raw["benefits"],
-            stat_big=raw.get("stat_big", "24/7"),
-            stat_lines=raw.get("stat_lines", []),
-            chart_title=raw.get("chart_title", "What changes"),
-            provider=self.name,
-        )
+        raw = _chat_json(self.url, self.api_key, self.model,
+                         _script_prompt(topic))
+        return _script_from_json(raw, topic, self.name)
+
+
+class GroqScriptProvider(ScriptProvider):
+    """Free provider. Requires GROQ_API_KEY (free at console.groq.com)."""
+
+    name = "groq"
+    url = "https://api.groq.com/openai/v1/chat/completions"
+
+    def __init__(self, model: str | None = None):
+        self.api_key = os.environ.get("GROQ_API_KEY", "").strip()
+        self.model = model or os.environ.get(
+            "GROQ_MODEL", "llama-3.3-70b-versatile")
+
+    def available(self) -> bool:
+        return bool(self.api_key)
+
+    def generate(self, topic: str) -> Script:
+        if not self.available():
+            raise RuntimeError(
+                "GROQ_API_KEY is not set — get a free key at "
+                "console.groq.com (no card needed)")
+        raw = _chat_json(self.url, self.api_key, self.model,
+                         _script_prompt(topic))
+        return _script_from_json(raw, topic, self.name)
 
 
 def get_provider(name: str = "auto") -> ScriptProvider:
-    """Resolve a provider by name. 'auto' = openai if a key exists, else template."""
+    """Resolve a provider by name.
+
+    'auto' = openai if its key exists, else groq if its key exists,
+    else the free template.
+    """
     if name == "template":
         return TemplateScriptProvider()
     if name == "openai":
         return OpenAIScriptProvider()
+    if name == "groq":
+        return GroqScriptProvider()
     if name == "auto":
-        p = OpenAIScriptProvider()
-        return p if p.available() else TemplateScriptProvider()
+        for cls in (OpenAIScriptProvider, GroqScriptProvider):
+            p = cls()
+            if p.available():
+                return p
+        return TemplateScriptProvider()
     raise ValueError(f"unknown script provider: {name}")
