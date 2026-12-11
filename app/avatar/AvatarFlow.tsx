@@ -141,10 +141,16 @@ export default function AvatarFlow() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Resume: if this browser already created an avatar, offer the status step.
+  // Returning from HeyGen's hosted consent page lands on ?step=status.
   useEffect(() => {
     try {
       const saved = localStorage.getItem("pbaas_avatar_ids");
-      if (saved) setIds(JSON.parse(saved));
+      if (saved) {
+        setIds(JSON.parse(saved));
+        if (new URLSearchParams(window.location.search).get("step") === "status") {
+          setStep("status");
+        }
+      }
     } catch { /* ignore */ }
   }, []);
 
@@ -757,6 +763,13 @@ export default function AvatarFlow() {
                 </div>
               )}
             </>
+          )}
+          {ids && (
+            <p className="small">
+              Avatar ID: <code>{ids.avatarId}</code>
+              <br />Group ID: <code>{ids.groupId}</code>
+              {ids.voiceId && <><br />Voice ID: <code>{ids.voiceId}</code></>}
+            </p>
           )}
         </div>
       )}
