@@ -10,7 +10,10 @@ export async function POST(req: Request) {
   if (!groupId) {
     return Response.json({ error: "missing_fields", message: "groupId is required." }, { status: 400 });
   }
-  const origin = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    req.headers.get("origin") ||
+    (req.headers.get("host") ? `http://${req.headers.get("host")}` : "http://localhost:3000");
   const { ok, status, data } = await heygen(`/avatars/${groupId}/consent`, {
     method: "POST",
     body: JSON.stringify({ reroute_url: `${origin}/avatar?step=status` }),

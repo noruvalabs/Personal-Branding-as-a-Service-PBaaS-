@@ -154,9 +154,8 @@ class HeyGenProvider(AvatarProvider):
             f"Avatar provider 'heygen' SPENDS API credits (engine "
             f"{self.engine}; avatar_iii is about $0.60 per avatar-minute, "
             f"avatar_iv roughly 8x that). Avatar blocks use the twin's "
-            f"cloned voice; B-roll narration still uses the pipeline "
-            f"voice provider, so the voice switch is audible until the "
-            f"voice step is wired to the same clone."]
+            f"cloned voice; use --voice heygen so B-roll narration "
+            f"matches it (single-voice rule)."]
 
     # -- HTTP helpers -----------------------------------------------------
     def _request(self, method: str, path: str, body: dict | None = None):
