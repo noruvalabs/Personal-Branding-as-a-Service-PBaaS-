@@ -138,34 +138,48 @@ def main() -> int:
             raw = avatar_provider.render(face, wavs[b.index],
                                          work / f"avatar{b.index}_raw.mp4",
                                          text=b.text)
+            # The avatar speaks the same text at its own pace; cutting
+            # the clip at the narration wav's length can chop its last
+            # words (heard live 2026-12-11). Let the block run as long
+            # as the longer of the two.
+            clip_seconds = voice_mod.wav_duration(raw)
+            if clip_seconds > durations[b.index]:
+                durations[b.index] = round(clip_seconds, 3)
+                ass = assemble.make_ass(b.text, durations[b.index],
+                                        work / f"block{b.index}.ass")
             assemble.render_avatar_block(raw, durations[b.index], ass, out)
             print(f"[4/6] avatar   : block {b.index} rendered "
                   f"({durations[b.index]:.1f}s)")
         else:
+            # The script AI decides per B-roll block from what the
+            # narration says: stock scene vs animation (chart/slides).
+            broll_no = 0 if b.index == 2 else 1
+            plan = (script.visual_plan[broll_no]
+                    if len(script.visual_plan) > broll_no else None)
+            want_animation = plan is not None and plan["type"] == "animation"
             clip = None
-            if stock_provider is not None and stock_provider.available():
-                # One query per B-roll block, written by the script AI
-                # for THIS topic's world; topic words only as fallback.
-                broll_no = 0 if b.index == 2 else 1
-                query = (script.stock_queries[broll_no]
-                         if len(script.stock_queries) > broll_no
-                         else stock_query(args.topic))
+            if not want_animation and stock_provider is not None \
+                    and stock_provider.available():
+                query = ((plan or {}).get("query")
+                         or (script.stock_queries[broll_no]
+                             if len(script.stock_queries) > broll_no
+                             else stock_query(args.topic)))
                 try:
                     clip = stock_provider.search_clip(query, work / "stock")
                 except Exception as e:
                     fallbacks.append(f"stock search failed for block "
-                                     f"{b.index} ({e}); used slides/graphics")
+                                     f"{b.index} ({e}); used animation")
                 if clip is None:
                     fallbacks.append(f"no stock clip matched block "
-                                     f"{b.index}; used slides/graphics")
+                                     f"{b.index}; used animation")
             visual = visuals.build_broll_visual(
                 b, script, work / f"broll{b.index}", durations[b.index],
                 stock_clip=clip)
             assemble.render_broll_block(visual, wavs[b.index],
                                         durations[b.index], ass, out)
+            kind = "stock" if clip else "animation"
             print(f"[5/6] b-roll   : block {b.index} "
-                  f"({'stock' if clip else 'slides/graphics'}, "
-                  f"{durations[b.index]:.1f}s)")
+                  f"({kind}, {durations[b.index]:.1f}s)")
         block_files[b.index] = out
 
     # ---- 6. Assemble --------------------------------------------------------
