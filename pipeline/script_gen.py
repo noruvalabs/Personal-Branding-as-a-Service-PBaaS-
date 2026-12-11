@@ -57,6 +57,10 @@ class Script:
     chart_title: str = "What changes"
     bars: list[tuple[str, float]] | None = None   # chart bars; None = defaults
     stock_queries: list[str] = field(default_factory=list)  # per B-roll block
+    # Per B-roll block: {"type": "stock", "query": str} or
+    # {"type": "animation"} — the script AI decides from what the
+    # narration says in that block (Sazzad's rule, 2026-12-11).
+    visual_plan: list[dict] = field(default_factory=list)
     provider: str = "template"
 
     def full_text(self) -> str:
@@ -201,11 +205,17 @@ def _script_prompt(topic: str) -> str:
         "chart_bars (exactly 3 objects with label (short string, max 3 words) "
         "and value (a number between 0.5 and 1.0) — the bars must describe "
         "THIS topic's results, not generic ones), "
-        "stock_queries (exactly 2 short stock-video search phrases, 2-4 words "
-        "each, describing CONCRETE scenes from THIS topic's world that a "
-        "camera could film — for a dentist topic: 'dentist treating patient' "
-        "and 'dental clinic reception'; never abstract words like 'AI' or "
-        "'success', and the two phrases must show different scenes). "
+        "visual_plan (exactly 2 objects, one per B-roll block: block A "
+        "narrates points 1-2, block B narrates point 3 + benefits. Each "
+        "object decides what the viewer SEES while that narration plays: "
+        "{type: 'stock', query: '2-4 word concrete scene a camera could "
+        "film, from THIS topic world, e.g. dentist treating patient'} "
+        "when the narration describes people, places or actions; or "
+        "{type: 'animation'} when the narration gives numbers, results, "
+        "a list or a comparison that a chart/slide shows better. The "
+        "visual MUST match what the voice is saying in that block. "
+        "Prefer one stock and one animation when both fit; never "
+        "abstract query words like 'AI' or 'success'). "
         "Do NOT include a call to action; it is added separately."
     )
 
@@ -231,6 +241,17 @@ def _script_from_json(raw: dict, topic: str, provider_name: str) -> Script:
         bars = parsed
     queries = [str(q).strip()[:60] for q in (raw.get("stock_queries") or [])
                if str(q).strip()][:2]
+    plan = []
+    for item in (raw.get("visual_plan") or [])[:2]:
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") == "animation":
+            plan.append({"type": "animation"})
+        elif item.get("type") == "stock" and str(item.get("query", "")).strip():
+            plan.append({"type": "stock",
+                         "query": str(item["query"]).strip()[:60]})
+    if not queries:
+        queries = [p["query"] for p in plan if p["type"] == "stock"]
     return Script(
         topic=topic,
         title_lines=raw["title_lines"],
@@ -243,6 +264,7 @@ def _script_from_json(raw: dict, topic: str, provider_name: str) -> Script:
         chart_title=raw.get("chart_title", "What changes"),
         bars=bars,
         stock_queries=queries,
+        visual_plan=plan,
         provider=provider_name,
     )
 
