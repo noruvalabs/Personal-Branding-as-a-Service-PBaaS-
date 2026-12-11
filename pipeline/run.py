@@ -138,6 +138,15 @@ def main() -> int:
             raw = avatar_provider.render(face, wavs[b.index],
                                          work / f"avatar{b.index}_raw.mp4",
                                          text=b.text)
+            # The avatar speaks the same text at its own pace; cutting
+            # the clip at the narration wav's length can chop its last
+            # words (heard live 2026-12-11). Let the block run as long
+            # as the longer of the two.
+            clip_seconds = voice_mod.wav_duration(raw)
+            if clip_seconds > durations[b.index]:
+                durations[b.index] = round(clip_seconds, 3)
+                ass = assemble.make_ass(b.text, durations[b.index],
+                                        work / f"block{b.index}.ass")
             assemble.render_avatar_block(raw, durations[b.index], ass, out)
             print(f"[4/6] avatar   : block {b.index} rendered "
                   f"({durations[b.index]:.1f}s)")
