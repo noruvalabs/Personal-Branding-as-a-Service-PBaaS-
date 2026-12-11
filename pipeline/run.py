@@ -9,11 +9,13 @@ structure (20% avatar / 30% B-roll / 10% avatar / 30% B-roll / 10%
 avatar), with ONE voice narrating the whole video.
 
 Every step sits behind a swappable provider (see README.md):
-    script  : template (free) | openai (paid-later, auto if key set)
+    script  : template (free) | groq (free key, auto if set) |
+              openai (paid-later, auto if key set)
     voice   : piper (free PLACEHOLDER) | file (your cloned narration) |
               chatterbox (real clone, needs a GPU environment)
-    avatar  : wav2lip (free, testing only) | heygen (paid-later stub)
-    stock   : pexels (free key) — silently falls back to slides/graphics
+    avatar  : wav2lip (free, testing only) | heygen (production twin,
+              spends credits — engine pinned to avatar_iii)
+    stock   : pixabay | pexels (free keys) — falls back to slides
 
 Outputs:  pipeline/output/<run-id>/final.mp4  +  report.json
 """
@@ -58,14 +60,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="PBaaS hybrid video pipeline")
     ap.add_argument("--topic", required=True, help="video topic")
     ap.add_argument("--script", default="auto",
-                    choices=["auto", "template", "openai"])
+                    choices=["auto", "template", "openai", "groq"])
     ap.add_argument("--voice", default="piper",
-                    choices=["piper", "file", "chatterbox"])
+                    choices=["piper", "file", "chatterbox", "heygen"])
     ap.add_argument("--voice-file", default=None,
                     help="full narration wav (required for --voice file)")
     ap.add_argument("--avatar", default="wav2lip",
                     choices=["wav2lip", "heygen"])
-    ap.add_argument("--stock", default="pexels", choices=["pexels", "off"])
+    ap.add_argument("--stock", default="auto",
+                    choices=["auto", "pixabay", "pexels", "off"])
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--out-root", default=str(PIPELINE_DIR / "output"))
     args = ap.parse_args()
@@ -121,7 +124,8 @@ def main() -> int:
     warnings += avatar_provider.warnings()
     face = avatar_mod.default_face_image() if args.avatar == "wav2lip" else None
 
-    stock_provider = stock_mod.get_provider("pexels") if args.stock == "pexels" else None
+    stock_provider = (stock_mod.get_provider(args.stock)
+                      if args.stock != "off" else None)
     if stock_provider is not None:
         warnings += stock_provider.warnings()
 
@@ -132,16 +136,22 @@ def main() -> int:
         out = work / f"block{b.index}.mp4"
         if b.block_type == splitter.AVATAR:
             raw = avatar_provider.render(face, wavs[b.index],
-                                         work / f"avatar{b.index}_raw.mp4")
+                                         work / f"avatar{b.index}_raw.mp4",
+                                         text=b.text)
             assemble.render_avatar_block(raw, durations[b.index], ass, out)
             print(f"[4/6] avatar   : block {b.index} rendered "
                   f"({durations[b.index]:.1f}s)")
         else:
             clip = None
             if stock_provider is not None and stock_provider.available():
+                # One query per B-roll block, written by the script AI
+                # for THIS topic's world; topic words only as fallback.
+                broll_no = 0 if b.index == 2 else 1
+                query = (script.stock_queries[broll_no]
+                         if len(script.stock_queries) > broll_no
+                         else stock_query(args.topic))
                 try:
-                    clip = stock_provider.search_clip(
-                        stock_query(args.topic), work / "stock")
+                    clip = stock_provider.search_clip(query, work / "stock")
                 except Exception as e:
                     fallbacks.append(f"stock search failed for block "
                                      f"{b.index} ({e}); used slides/graphics")

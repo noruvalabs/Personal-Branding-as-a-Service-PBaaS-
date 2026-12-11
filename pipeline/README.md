@@ -41,22 +41,22 @@ Useful options:
 
 ```bash
 .venv/bin/python run.py --topic "..." \
-  --script template|openai|auto \   # default auto
+  --script template|groq|openai|auto \   # default auto
   --voice piper|file|chatterbox \   # default piper (PLACEHOLDER voice)
   --voice-file narration.wav \      # for --voice file (e.g. Colab clone)
   --avatar wav2lip|heygen \         # default wav2lip
-  --stock pexels|off                # default pexels (needs PEXELS_API_KEY)
+  --stock auto|pixabay|pexels|off   # default auto (free key)
 ```
 
 ## Provider map — free today, paid later
 
 | Step | File | Free today (default) | Paid swap-in later |
 |---|---|---|---|
-| Script | `script_gen.py` | `template` — structured topic templates, no key | `openai` — GPT script (auto-used when `OPENAI_API_KEY` is set) |
+| Script | `script_gen.py` | `template` — structured topic templates, no key; `groq` — real AI script per topic (auto-used when `GROQ_API_KEY` is set; free key at console.groq.com, no card) | `openai` — GPT script (auto-used when `OPENAI_API_KEY` is set; takes priority over groq in auto mode) |
 | Split | `splitter.py` | own code — word-share = time-share, sentence-snapped | — (no vendor) |
 | Voice | `voice.py` | `piper` — local TTS, **placeholder voice, not a clone**; `file` — your own full narration wav (e.g. a Chatterbox clone from Colab), cut by the audio plan | HeyGen twin voice / ElevenLabs |
-| Avatar | `avatar.py` | `wav2lip` — CPU lip-sync from one photo, **testing only** | `heygen` — HeyGen API twin (stub in place; needs funded wallet) |
-| Stock B-roll | `stock.py` | `pexels` — active only when `PEXELS_API_KEY` is set (free key); otherwise blocks fall back to slides/graphics and the fallback is logged | Pexels is already free; paid stock optional |
+| Avatar | `avatar.py` | `wav2lip` — CPU lip-sync from one photo, **testing only** | `heygen` — HeyGen digital twin speaks the block text in its cloned voice (`HEYGEN_API_KEY` + `HEYGEN_AVATAR_ID`; engine pinned to `avatar_iii` — the v3 default `avatar_iv` costs ~8x more; paid job ids are sidecar-saved so retries never double-pay) |
+| Stock B-roll | `stock.py` | `pixabay` — active when `PIXABAY_API_KEY` is set (free key, pixabay.com/api/docs); `pexels` also wired (new-key issuance paused Dec 2026). No key → blocks fall back to slides/graphics, logged | Free already; paid stock optional |
 | Slides/graphics | `visuals.py` | own code — PIL slides + animated bar chart | Remotion templates (nicer motion design) |
 | Assembly | `assemble.py` | own code — FFmpeg concat, captions, loudnorm | — (no vendor) |
 
@@ -73,7 +73,7 @@ Useful options:
    single recording; `chatterbox` is implemented but guarded (below).
 4. **Avatar** — for blocks 1/3/5 the avatar provider renders a
    lip-synced clip driven by that block's wav.
-5. **B-roll** — for blocks 2/4: a stock clip if the Pexels key is set
+5. **B-roll** — for blocks 2/4: a stock clip if a stock key is set
    and a match is found, else branded slides + an animated chart,
    timed to the block's sentences.
 6. **Assemble** — FFmpeg composites avatar clips on the branded
@@ -95,13 +95,19 @@ Useful options:
   movement, no blinking), softer/blurrier mouth area. Its licence also
   prohibits commercial use. It proves the pipeline; HeyGen is the
   production engine.
-- **Stock clips are inactive until a free Pexels key exists.**
-  Without `PEXELS_API_KEY`, B-roll blocks use slides/graphics (this is
-  logged in `report.json`). Get a free key at pexels.com/api and export
+- **Stock clips are inactive until a free stock key exists.**
+  Without `PIXABAY_API_KEY` (or `PEXELS_API_KEY`), B-roll blocks use
+  slides/graphics (logged in `report.json`). Get a free key at
+  pixabay.com/api/docs and export
   it in the environment — no code change needed.
 - **Template scripts are templates.** Wording is fixed per topic
-  family (a "getting customers" family and a generic family). The
-  OpenAI provider removes this limit when a key is available.
+  family (a "getting customers" family and a generic family) — any
+  other topic gets the same generic video. The Groq provider (free
+  key) or the OpenAI provider removes this limit: a real AI writes
+  the script for the actual topic, and the slides, chart bars, voice,
+  avatar and captions all follow it, because every step reads the
+  script's structured fields. The chart bars now come from the
+  script too (AI providers supply them; templates use defaults).
 - The Wav2Lip install (venv + 436 MB checkpoint) is **reused in
   place** from `~/workspace/opensource-test/wav2lip/` — it is not
   copied into this repo. Override with `WAV2LIP_HOME`. The avatar face
@@ -116,8 +122,8 @@ pipeline/
   script_gen.py  ScriptProvider: template | openai
   splitter.py    5-block splitter + narration audio plan
   voice.py       VoiceProvider: piper | file | chatterbox (guarded)
-  avatar.py      AvatarProvider: wav2lip | heygen (stub)
-  stock.py       StockProvider: pexels (key-gated, falls back cleanly)
+  avatar.py      AvatarProvider: wav2lip | heygen (production twin)
+  stock.py       StockProvider: pixabay | pexels (key-gated, falls back cleanly)
   visuals.py     slides + animated chart + stock-clip shaping (PIL/FFmpeg)
   assemble.py    FFmpeg block rendering + final assembly
   setup.sh       one-time local setup
