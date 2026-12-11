@@ -152,9 +152,11 @@ export async function validateVideoFile(file: File): Promise<Validation> {
 
     if (!width || !height) {
       checks.push({ label: "Picture quality", status: "fail", message: "The video picture could not be read. Please upload a different copy." });
-    } else if (width < 480 || height < 270) {
+    } else if (Math.max(width, height) < 480 || Math.min(width, height) < 270) {
+      // Orientation-aware: a portrait phone video (e.g. 478x850) is
+      // fine — judge by long/short side, not width/height.
       checks.push({ label: "Picture quality", status: "fail", message: `The picture is ${width}x${height}, which is too small for an avatar. Please upload at least 480x270 (HD is best).` });
-    } else if (width < 1280 || height < 720) {
+    } else if (Math.max(width, height) < 1280 || Math.min(width, height) < 720) {
       checks.push({ label: "Picture quality", status: "warn", message: `${width}x${height} — usable, but HD (1280x720 or more) gives a sharper avatar.` });
     } else {
       checks.push({ label: "Picture quality", status: "pass", message: `${width}x${height} — good quality.` });
