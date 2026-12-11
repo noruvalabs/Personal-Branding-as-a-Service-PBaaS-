@@ -62,7 +62,7 @@ def main() -> int:
     ap.add_argument("--script", default="auto",
                     choices=["auto", "template", "openai", "groq"])
     ap.add_argument("--voice", default="piper",
-                    choices=["piper", "file", "chatterbox"])
+                    choices=["piper", "file", "chatterbox", "heygen"])
     ap.add_argument("--voice-file", default=None,
                     help="full narration wav (required for --voice file)")
     ap.add_argument("--avatar", default="wav2lip",
